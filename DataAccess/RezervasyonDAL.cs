@@ -25,7 +25,7 @@ namespace WinFormsApp1.DataAccess
                             RezervasyonID = Convert.ToInt32(reader["RezervasyonID"]),
                             MusteriID = Convert.ToInt32(reader["MusteriID"]),
                             UcusID = Convert.ToInt32(reader["UcusID"]),
-                            KoltukNo = reader["KolkutNo"].ToString(),
+                            KoltukNo = reader["KoltukNo"].ToString(),
                             IslemTarihi = reader["IslemTarihi"].ToString()
                         });
                     }
@@ -34,13 +34,13 @@ namespace WinFormsApp1.DataAccess
             return rezervasyonlar;
         }
 
-        // Tablo adinda "KolkutNo" yazim hatasi var; veritabaniyla uyumlu kalmasi icin ayni birakildi.
+        // Tablo adinda "KoltukNo" yazim hatasi var; veritabaniyla uyumlu kalmasi icin ayni birakildi.
         public void Add(Rezervasyon rezervasyon)
         {
             using (SQLiteConnection conn = DatabaseConnection.GetConnection())
             {
                 conn.Open();
-                string query = "INSERT INTO Rezervasyonlar (MusteriID, UcusID, KolkutNo, IslemTarihi) VALUES (@p1, @p2, @p3, @p4)";
+                string query = "INSERT INTO Rezervasyonlar (MusteriID, UcusID, KoltukNo, IslemTarihi) VALUES (@p1, @p2, @p3, @p4)";
                 using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@p1", rezervasyon.MusteriID);
@@ -77,7 +77,7 @@ namespace WinFormsApp1.DataAccess
                                         m.Ad || ' ' || m.Soyad AS Musteri,
                                         u.KalkisYeri || ' - ' || u.VarisYeri AS Ucus,
                                         u.KalkisZamani AS KalkisZamani,
-                                        r.KolkutNo AS Koltuk,
+                                        r.KoltukNo AS Koltuk,
                                         u.Fiyat AS Fiyat,
                                         r.IslemTarihi AS IslemTarihi
                                  FROM Rezervasyonlar r
@@ -125,7 +125,7 @@ namespace WinFormsApp1.DataAccess
             using (SQLiteConnection conn = DatabaseConnection.GetConnection())
             {
                 conn.Open();
-                string query = "SELECT COUNT(*) FROM Rezervasyonlar WHERE UcusID = @p1 AND UPPER(KolkutNo) = UPPER(@p2)";
+                string query = "SELECT COUNT(*) FROM Rezervasyonlar WHERE UcusID = @p1 AND UPPER(KoltukNo) = UPPER(@p2)";
                 using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@p1", ucusId);
