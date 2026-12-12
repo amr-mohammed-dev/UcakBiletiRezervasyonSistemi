@@ -1,0 +1,55 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Data.SQLite;
+using WinFormsApp1.Models;
+
+namespace WinFormsApp1.DataAccess
+{
+    public class MusteriDAL
+    {
+        public List<Musteri> GetAll()
+        {
+            List<Musteri> musteriler = new List<Musteri>();
+            using (SQLiteConnection conn = DatabaseConnection.GetConnection())
+            {
+                conn.Open();
+                string query = "SELECT * FROM Musteriler";
+                using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
+                {
+                    using (SQLiteDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            musteriler.Add(new Musteri
+                            {
+                                MusteriID = Convert.ToInt32(reader["MusteriID"]),
+                                Ad = reader["Ad"].ToString(),
+                                Soyad = reader["Soyad"].ToString(),
+                                TC_Kimlik = reader["TC_Kimlik"].ToString(),
+                                Telefon = reader["Telefon"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            return musteriler;
+        }
+
+        public void Add(Musteri musteri)
+        {
+            using (SQLiteConnection conn = DatabaseConnection.GetConnection())
+            {
+                conn.Open();
+                string query = "INSERT INTO Musteriler (Ad, Soyad, TC_Kimlik, Telefon) VALUES (@p1, @p2, @p3, @p4)";
+                using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@p1", musteri.Ad);
+                    cmd.Parameters.AddWithValue("@p2", musteri.Soyad);
+                    cmd.Parameters.AddWithValue("@p3", musteri.TC_Kimlik);
+                    cmd.Parameters.AddWithValue("@p4", musteri.Telefon);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+    }
+}
