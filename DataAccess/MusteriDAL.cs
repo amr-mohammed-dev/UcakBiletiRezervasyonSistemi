@@ -15,20 +15,18 @@ namespace WinFormsApp1.DataAccess
                 conn.Open();
                 string query = "SELECT * FROM Musteriler";
                 using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
+                using (SQLiteDataReader reader = cmd.ExecuteReader())
                 {
-                    using (SQLiteDataReader reader = cmd.ExecuteReader())
+                    while (reader.Read())
                     {
-                        while (reader.Read())
+                        musteriler.Add(new Musteri
                         {
-                            musteriler.Add(new Musteri
-                            {
-                                MusteriID = Convert.ToInt32(reader["MusteriID"]),
-                                Ad = reader["Ad"].ToString(),
-                                Soyad = reader["Soyad"].ToString(),
-                                TC_Kimlik = reader["TC_Kimlik"].ToString(),
-                                Telefon = reader["Telefon"].ToString()
-                            });
-                        }
+                            MusteriID = Convert.ToInt32(reader["MusteriID"]),
+                            Ad = reader["Ad"].ToString(),
+                            Soyad = reader["Soyad"].ToString(),
+                            TC_Kimlik = reader["TC_Kimlik"].ToString(),
+                            Telefon = reader["Telefon"].ToString()
+                        });
                     }
                 }
             }
@@ -48,6 +46,34 @@ namespace WinFormsApp1.DataAccess
                     cmd.Parameters.AddWithValue("@p3", musteri.TC_Kimlik);
                     cmd.Parameters.AddWithValue("@p4", musteri.Telefon);
                     cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public void Delete(int musteriId)
+        {
+            using (SQLiteConnection conn = DatabaseConnection.GetConnection())
+            {
+                conn.Open();
+                string query = "DELETE FROM Musteriler WHERE MusteriID = @p1";
+                using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@p1", musteriId);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public bool TcVarMi(string tcKimlik)
+        {
+            using (SQLiteConnection conn = DatabaseConnection.GetConnection())
+            {
+                conn.Open();
+                string query = "SELECT COUNT(*) FROM Musteriler WHERE TC_Kimlik = @p1";
+                using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@p1", tcKimlik);
+                    return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
                 }
             }
         }
