@@ -151,6 +151,13 @@ namespace WinFormsApp1
             lue.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         }
 
+        // Genel (generic) metot: BaseEntity'den türeyen her liste için çalışır.
+        // Çok biçimlilik: Ozet() her sınıfta farklı çalışır.
+        private static List<SecimOgesi> OgeListesi<T>(IEnumerable<T> liste) where T : BaseEntity
+        {
+            return liste.Select(x => new SecimOgesi(x.Id, x.Ozet())).ToList();
+        }
+
         private static object? SecimiBul(List<SecimOgesi> liste, object? oncekiId)
         {
             if (oncekiId is int id && liste.Exists(o => o.Id == id))
@@ -296,12 +303,8 @@ namespace WinFormsApp1
             gridRez.DataSource = rezervasyonManager.GetDetayliListe();
             SutunlariDuzenle();
 
-            var musteriOgeleri = musteriler
-                .Select(m => new SecimOgesi(m.MusteriID, m.Ad + " " + m.Soyad + " (" + m.TC_Kimlik + ")"))
-                .ToList();
-            var ucusOgeleri = ucuslar
-                .Select(u => new SecimOgesi(u.UcusID, u.KalkisYeri + " - " + u.VarisYeri + " | " + u.KalkisZamani + " | " + u.Fiyat.ToString("0.00") + " TL"))
-                .ToList();
+            var musteriOgeleri = OgeListesi(musteriler);
+            var ucusOgeleri = OgeListesi(ucuslar);
 
             lueMusteri.Properties.DataSource = musteriOgeleri;
             lueUcus.Properties.DataSource = ucusOgeleri;

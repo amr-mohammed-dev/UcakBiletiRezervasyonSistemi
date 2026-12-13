@@ -6,7 +6,7 @@ using WinFormsApp1.Models;
 
 namespace WinFormsApp1.DataAccess
 {
-    public class RezervasyonDAL
+    public class RezervasyonDAL : IRepository<Rezervasyon>
     {
         public List<Rezervasyon> GetAll()
         {

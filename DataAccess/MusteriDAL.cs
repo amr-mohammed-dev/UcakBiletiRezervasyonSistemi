@@ -5,7 +5,7 @@ using WinFormsApp1.Models;
 
 namespace WinFormsApp1.DataAccess
 {
-    public class MusteriDAL
+    public class MusteriDAL : IRepository<Musteri>
     {
         public List<Musteri> GetAll()
         {

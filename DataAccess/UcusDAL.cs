@@ -5,7 +5,7 @@ using WinFormsApp1.Models;
 
 namespace WinFormsApp1.DataAccess
 {
-    public class UcusDAL
+    public class UcusDAL : IRepository<Ucus>
     {
         private Ucus UcusOku(SQLiteDataReader reader)
         {

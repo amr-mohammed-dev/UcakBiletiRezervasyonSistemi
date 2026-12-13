@@ -7,7 +7,7 @@ namespace WinFormsApp1.Business
 {
     public class UcusManager
     {
-        private UcusDAL ucusDAL = new UcusDAL();
+        private IRepository<Ucus> ucusDAL = new UcusDAL();
         private RezervasyonDAL rezervasyonDAL = new RezervasyonDAL();
 
         public List<Ucus> GetAllUcuslar()
