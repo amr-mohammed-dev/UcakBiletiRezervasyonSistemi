@@ -76,6 +76,25 @@ namespace WinFormsApp1.DataAccess
             }
         }
 
+        public void Update(Ucus ucus)
+        {
+            using (SQLiteConnection conn = DatabaseConnection.GetConnection())
+            {
+                conn.Open();
+                string query = "UPDATE Ucuslar SET KalkisYeri = @p1, VarisYeri = @p2, KalkisZamani = @p3, Fiyat = @p4, Kapasite = @p5 WHERE UcusID = @p6";
+                using (SQLiteCommand cmd = new SQLiteCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@p1", ucus.KalkisYeri);
+                    cmd.Parameters.AddWithValue("@p2", ucus.VarisYeri);
+                    cmd.Parameters.AddWithValue("@p3", ucus.KalkisZamani);
+                    cmd.Parameters.AddWithValue("@p4", ucus.Fiyat);
+                    cmd.Parameters.AddWithValue("@p5", ucus.Kapasite);
+                    cmd.Parameters.AddWithValue("@p6", ucus.UcusID);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
         public void Delete(int ucusId)
         {
             using (SQLiteConnection conn = DatabaseConnection.GetConnection())

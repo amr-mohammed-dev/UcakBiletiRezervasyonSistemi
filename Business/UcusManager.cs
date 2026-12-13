@@ -15,7 +15,7 @@ namespace WinFormsApp1.Business
             return ucusDAL.GetAll();
         }
 
-        public void AddUcus(Ucus ucus)
+        private void Dogrula(Ucus ucus)
         {
             if (string.IsNullOrWhiteSpace(ucus.KalkisYeri) || string.IsNullOrWhiteSpace(ucus.VarisYeri))
             {
@@ -33,8 +33,31 @@ namespace WinFormsApp1.Business
             {
                 throw new Exception("Kapasite 0'dan büyük olmalıdır!");
             }
+        }
 
+        public void AddUcus(Ucus ucus)
+        {
+            Dogrula(ucus);
             ucusDAL.Add(ucus);
+        }
+
+        public void UpdateUcus(Ucus ucus)
+        {
+            if (ucus.UcusID <= 0)
+            {
+                throw new Exception("Güncellenecek uçuş seçilmelidir!");
+            }
+
+            Dogrula(ucus);
+
+            // Mevcut rezervasyon sayısından küçük kapasite verilemez
+            int mevcutRezervasyon = rezervasyonDAL.CountByUcus(ucus.UcusID);
+            if (ucus.Kapasite < mevcutRezervasyon)
+            {
+                throw new Exception("Kapasite, mevcut rezervasyon sayısından (" + mevcutRezervasyon + ") küçük olamaz!");
+            }
+
+            ucusDAL.Update(ucus);
         }
 
         public void DeleteUcus(int ucusId)

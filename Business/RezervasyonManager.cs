@@ -21,7 +21,9 @@ namespace WinFormsApp1.Business
             return rezervasyonDAL.GetDetayli();
         }
 
-        public void AddRezervasyon(Rezervasyon rezervasyon)
+        // Hem ekleme hem güncelleme için ortak doğrulama.
+        // Yeni kayıtta RezervasyonID = 0 olduğundan hiçbir kayıt hariç tutulmaz.
+        private void Dogrula(Rezervasyon rezervasyon)
         {
             if (rezervasyon.MusteriID <= 0 || rezervasyon.UcusID <= 0)
             {
@@ -41,16 +43,21 @@ namespace WinFormsApp1.Business
             }
 
             // Uçak kapasitesi kontrolü
-            if (rezervasyonDAL.CountByUcus(ucus.UcusID) >= ucus.Kapasite)
+            if (rezervasyonDAL.CountByUcus(ucus.UcusID, rezervasyon.RezervasyonID) >= ucus.Kapasite)
             {
                 throw new Exception("Bu uçuşta boş koltuk kalmadı!");
             }
 
             // Aynı koltuk iki kişiye satılamaz
-            if (rezervasyonDAL.KoltukDoluMu(ucus.UcusID, rezervasyon.KoltukNo))
+            if (rezervasyonDAL.KoltukDoluMu(ucus.UcusID, rezervasyon.KoltukNo, rezervasyon.RezervasyonID))
             {
                 throw new Exception("Bu koltuk (" + rezervasyon.KoltukNo + ") bu uçuşta zaten dolu!");
             }
+        }
+
+        public void AddRezervasyon(Rezervasyon rezervasyon)
+        {
+            Dogrula(rezervasyon);
 
             if (string.IsNullOrEmpty(rezervasyon.IslemTarihi))
             {
@@ -58,6 +65,17 @@ namespace WinFormsApp1.Business
             }
 
             rezervasyonDAL.Add(rezervasyon);
+        }
+
+        public void UpdateRezervasyon(Rezervasyon rezervasyon)
+        {
+            if (rezervasyon.RezervasyonID <= 0)
+            {
+                throw new Exception("Güncellenecek rezervasyon seçilmelidir!");
+            }
+
+            Dogrula(rezervasyon);
+            rezervasyonDAL.Update(rezervasyon);
         }
 
         public void CancelRezervasyon(int rezervasyonId)

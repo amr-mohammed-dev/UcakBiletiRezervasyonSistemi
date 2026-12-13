@@ -16,7 +16,7 @@ namespace WinFormsApp1.Business
             return musteriDAL.GetAll();
         }
 
-        public void AddMusteri(Musteri musteri)
+        private void Dogrula(Musteri musteri)
         {
             if (string.IsNullOrWhiteSpace(musteri.Ad) || string.IsNullOrWhiteSpace(musteri.Soyad))
             {
@@ -26,12 +26,28 @@ namespace WinFormsApp1.Business
             {
                 throw new Exception("TC Kimlik No 11 haneli ve sadece rakamlardan oluşmalıdır!");
             }
-            if (musteriDAL.TcVarMi(musteri.TC_Kimlik))
+            // Yeni kayıtta MusteriID = 0 olduğundan hiçbir kayıt hariç tutulmaz
+            if (musteriDAL.TcVarMi(musteri.TC_Kimlik, musteri.MusteriID))
             {
                 throw new Exception("Bu TC Kimlik No ile kayıtlı bir müşteri zaten var!");
             }
+        }
 
+        public void AddMusteri(Musteri musteri)
+        {
+            Dogrula(musteri);
             musteriDAL.Add(musteri);
+        }
+
+        public void UpdateMusteri(Musteri musteri)
+        {
+            if (musteri.MusteriID <= 0)
+            {
+                throw new Exception("Güncellenecek müşteri seçilmelidir!");
+            }
+
+            Dogrula(musteri);
+            musteriDAL.Update(musteri);
         }
 
         public void DeleteMusteri(int musteriId)
