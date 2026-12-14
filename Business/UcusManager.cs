@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using WinFormsApp1.DataAccess;
 using WinFormsApp1.Models;
 
@@ -68,6 +69,46 @@ namespace WinFormsApp1.Business
             }
 
             ucusDAL.Delete(ucusId);
+        }
+
+        // Yapay zekanın çıkardığı filtreye göre uçuşları arar
+        public List<Ucus> Ara(AramaFiltresi filtre)
+        {
+            IEnumerable<Ucus> sonuc = ucusDAL.GetAll();
+
+            if (!string.IsNullOrWhiteSpace(filtre.Kalkis))
+            {
+                string aranan = Normalize(filtre.Kalkis);
+                sonuc = sonuc.Where(u => Normalize(u.KalkisYeri).Contains(aranan));
+            }
+            if (!string.IsNullOrWhiteSpace(filtre.Varis))
+            {
+                string aranan = Normalize(filtre.Varis);
+                sonuc = sonuc.Where(u => Normalize(u.VarisYeri).Contains(aranan));
+            }
+            if (filtre.MaksFiyat > 0)
+            {
+                sonuc = sonuc.Where(u => u.Fiyat <= filtre.MaksFiyat);
+            }
+
+            List<Ucus> liste = sonuc.OrderBy(u => u.Fiyat).ToList();
+
+            if (filtre.EnUcuz && liste.Count > 0)
+            {
+                liste = liste.Take(1).ToList();
+            }
+
+            return liste;
+        }
+
+        // Türkçe karakterleri sadeleştirerek karşılaştırmayı kolaylaştırır (İstanbul = Istanbul)
+        private static string Normalize(string metin)
+        {
+            return metin.Trim()
+                .Replace('İ', 'I').Replace('ı', 'i')
+                .ToLowerInvariant()
+                .Replace('ğ', 'g').Replace('ü', 'u').Replace('ş', 's').Replace('ö', 'o').Replace('ç', 'c')
+                .Replace("\u0307", "");
         }
     }
 }
