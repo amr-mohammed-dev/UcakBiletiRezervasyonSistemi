@@ -32,9 +32,6 @@ namespace WinFormsApp1
         private readonly DateEdit dtZaman = new DateEdit();
         private readonly SpinEdit spnFiyat = new SpinEdit();
         private readonly SpinEdit spnKapasite = new SpinEdit();
-        private readonly TextEdit txtAi = new TextEdit();
-        private readonly SimpleButton btnAiAra = new SimpleButton();
-        private readonly LabelControl lblAiDurum = new LabelControl();
 
         // Müşteriler sekmesi
         private readonly GridControl gridMusteri = new GridControl();
@@ -50,6 +47,9 @@ namespace WinFormsApp1
         private readonly LookUpEdit lueMusteri = new LookUpEdit();
         private readonly LookUpEdit lueUcus = new LookUpEdit();
         private readonly TextEdit txtKoltuk = new TextEdit();
+        private readonly TextEdit txtAi = new TextEdit();
+        private readonly SimpleButton btnAiAra = new SimpleButton();
+        private readonly LabelControl lblAiDurum = new LabelControl();
 
         public Form1()
         {
@@ -183,7 +183,7 @@ namespace WinFormsApp1
         private XtraTabPage UcusSekmesi()
         {
             XtraTabPage sayfa = new XtraTabPage { Text = "Uçuşlar" };
-            PanelControl ust = new PanelControl { Dock = DockStyle.Top, Height = 205 };
+            PanelControl ust = new PanelControl { Dock = DockStyle.Top, Height = 130 };
 
             txtKalkis.SetBounds(10, 35, 130, 24);
             txtVaris.SetBounds(150, 35, 130, 24);
@@ -217,32 +217,13 @@ namespace WinFormsApp1
             btnGuncelle.Click += BtnUcusGuncelle_Click;
             btnSil.Click += BtnUcusSil_Click;
 
-            // Yapay zeka ile akıllı arama
-            txtAi.SetBounds(10, 145, 560, 24);
-            txtAi.Properties.NullValuePrompt = "Örn: İstanbul'dan Ankara'ya en ucuz uçuş";
-            txtAi.Properties.NullValuePromptShowForEmptyValue = true;
-            btnAiAra.Text = "Yapay Zeka ile Ara";
-            btnAiAra.SetBounds(580, 142, 150, 30);
-            btnAiAra.Click += BtnAiAra_Click;
-            SimpleButton btnTumu = YeniDugme("Tümünü Göster", 740, 142, 130);
-            btnTumu.Click += (s, e) =>
-            {
-                txtAi.Text = "";
-                lblAiDurum.Text = "";
-                YukleHepsi();
-            };
-            lblAiDurum.Left = 10;
-            lblAiDurum.Top = 180;
-
             viewUcus.RowClick += (s, e) => UcusFormunuDoldur(viewUcus.GetRow(e.RowHandle));
 
             ust.Controls.AddRange(new Control[]
             {
                 Etiket("Kalkış Yeri", 10, 12), Etiket("Varış Yeri", 150, 12), Etiket("Kalkış Zamanı", 290, 12),
                 Etiket("Fiyat (TL)", 470, 12), Etiket("Kapasite", 590, 12),
-                txtKalkis, txtVaris, dtZaman, spnFiyat, spnKapasite, btnEkle, btnGuncelle, btnSil,
-                Etiket("Akıllı Arama (yapay zeka ile doğal dilde arama)", 10, 122),
-                txtAi, btnAiAra, btnTumu, lblAiDurum
+                txtKalkis, txtVaris, dtZaman, spnFiyat, spnKapasite, btnEkle, btnGuncelle, btnSil
             });
 
             sayfa.Controls.Add(gridUcus);
@@ -284,7 +265,7 @@ namespace WinFormsApp1
         private XtraTabPage RezervasyonSekmesi()
         {
             XtraTabPage sayfa = new XtraTabPage { Text = "Rezervasyonlar" };
-            PanelControl ust = new PanelControl { Dock = DockStyle.Top, Height = 130 };
+            PanelControl ust = new PanelControl { Dock = DockStyle.Top, Height = 205 };
 
             lueMusteri.SetBounds(10, 35, 250, 24);
             LookUpHazirla(lueMusteri);
@@ -300,12 +281,31 @@ namespace WinFormsApp1
             btnGuncelle.Click += BtnRezervasyonGuncelle_Click;
             btnIptal.Click += BtnRezervasyonIptal_Click;
 
+            // Müşteri için yapay zeka ile akıllı uçuş arama
+            txtAi.SetBounds(10, 145, 560, 24);
+            txtAi.Properties.NullValuePrompt = "Örn: İstanbul'dan Ankara'ya en ucuz uçuş";
+            txtAi.Properties.NullValuePromptShowForEmptyValue = true;
+            btnAiAra.Text = "Yapay Zeka ile Uçuş Ara";
+            btnAiAra.SetBounds(580, 142, 170, 30);
+            btnAiAra.Click += BtnAiAra_Click;
+            SimpleButton btnTumu = YeniDugme("Tüm Uçuşları Göster", 760, 142, 150);
+            btnTumu.Click += (s, e) =>
+            {
+                txtAi.Text = "";
+                lblAiDurum.Text = "";
+                YukleHepsi();
+            };
+            lblAiDurum.Left = 10;
+            lblAiDurum.Top = 180;
+
             viewRez.RowClick += (s, e) => RezervasyonFormunuDoldur(viewRez.GetRow(e.RowHandle));
 
             ust.Controls.AddRange(new Control[]
             {
                 Etiket("Müşteri", 10, 12), Etiket("Uçuş", 270, 12), Etiket("Koltuk No (örn. 12A)", 720, 12),
-                lueMusteri, lueUcus, txtKoltuk, btnYap, btnGuncelle, btnIptal
+                lueMusteri, lueUcus, txtKoltuk, btnYap, btnGuncelle, btnIptal,
+                Etiket("Akıllı Uçuş Arama (yapay zeka ile doğal dilde arama; sonuçlar yukarıdaki Uçuş listesine yüklenir)", 10, 122),
+                txtAi, btnAiAra, btnTumu, lblAiDurum
             });
 
             sayfa.Controls.Add(gridRez);
@@ -334,6 +334,7 @@ namespace WinFormsApp1
             lueUcus.Properties.DataSource = ucusOgeleri;
             lueMusteri.EditValue = SecimiBul(musteriOgeleri, oncekiMusteri);
             lueUcus.EditValue = SecimiBul(ucusOgeleri, oncekiUcus);
+            lblAiDurum.Text = "";
         }
 
         private void SutunlariDuzenle()
@@ -400,43 +401,6 @@ namespace WinFormsApp1
                 Fiyat = (double)spnFiyat.Value,
                 Kapasite = (int)spnKapasite.Value
             };
-        }
-
-        private async void BtnAiAra_Click(object? sender, EventArgs e)
-        {
-            string cumle = txtAi.Text.Trim();
-            if (cumle.Length == 0)
-            {
-                Bilgi("Bir arama cümlesi yazın. Örnek: İstanbul'dan Ankara'ya en ucuz uçuş");
-                return;
-            }
-
-            btnAiAra.Enabled = false;
-            lblAiDurum.Text = "Yapay zeka düşünüyor... (ilk seferde birkaç saniye sürebilir)";
-
-            try
-            {
-                AramaFiltresi filtre = await aiAsistan.FiltreOlusturAsync(cumle);
-                List<Ucus> sonuc = ucusManager.Ara(filtre);
-
-                gridUcus.DataSource = sonuc;
-                SutunlariDuzenle();
-
-                lblAiDurum.Text = "Yapay zeka şunu anladı -> Kalkış: " + (filtre.Kalkis == "" ? "-" : filtre.Kalkis)
-                    + " | Varış: " + (filtre.Varis == "" ? "-" : filtre.Varis)
-                    + " | Maks. fiyat: " + (filtre.MaksFiyat > 0 ? filtre.MaksFiyat.ToString("0") + " TL" : "-")
-                    + " | En ucuz: " + (filtre.EnUcuz ? "evet" : "hayır")
-                    + "  =>  " + sonuc.Count + " uçuş bulundu";
-            }
-            catch (Exception ex)
-            {
-                lblAiDurum.Text = "";
-                Hata("Yapay zeka araması başarısız: " + ex.Message);
-            }
-            finally
-            {
-                btnAiAra.Enabled = true;
-            }
         }
 
         private void BtnUcusEkle_Click(object? sender, EventArgs e)
@@ -579,6 +543,50 @@ namespace WinFormsApp1
                 UcusID = SecimId(lueUcus),
                 KoltukNo = txtKoltuk.Text
             };
+        }
+
+        private async void BtnAiAra_Click(object? sender, EventArgs e)
+        {
+            string cumle = txtAi.Text.Trim();
+            if (cumle.Length == 0)
+            {
+                Bilgi("Bir arama cümlesi yazın. Örnek: İstanbul'dan Ankara'ya en ucuz uçuş");
+                return;
+            }
+
+            btnAiAra.Enabled = false;
+            lblAiDurum.Text = "Yapay zeka düşünüyor... (ilk seferde birkaç saniye sürebilir)";
+
+            try
+            {
+                AramaFiltresi filtre = await aiAsistan.FiltreOlusturAsync(cumle);
+                List<Ucus> sonuc = ucusManager.Ara(filtre);
+
+                // Bulunan uçuşları "Uçuş" listesine yükle; müşteri buradan seçip rezervasyon yapar
+                var ogeler = OgeListesi(sonuc);
+                lueUcus.Properties.DataSource = ogeler;
+                lueUcus.EditValue = ogeler.Count > 0 ? ogeler[0].Id : null;
+
+                lblAiDurum.Text = "Yapay zeka şunu anladı -> Kalkış: " + (filtre.Kalkis == "" ? "-" : filtre.Kalkis)
+                    + " | Varış: " + (filtre.Varis == "" ? "-" : filtre.Varis)
+                    + " | Maks. fiyat: " + (filtre.MaksFiyat > 0 ? filtre.MaksFiyat.ToString("0") + " TL" : "-")
+                    + " | En ucuz: " + (filtre.EnUcuz ? "evet" : "hayır")
+                    + "  =>  " + sonuc.Count + " uçuş bulundu";
+
+                if (ogeler.Count > 0)
+                {
+                    lueUcus.ShowPopup();
+                }
+            }
+            catch (Exception ex)
+            {
+                lblAiDurum.Text = "";
+                Hata("Yapay zeka araması başarısız: " + ex.Message);
+            }
+            finally
+            {
+                btnAiAra.Enabled = true;
+            }
         }
 
         private void BtnRezervasyonYap_Click(object? sender, EventArgs e)
