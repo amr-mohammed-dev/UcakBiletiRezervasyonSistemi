@@ -209,9 +209,15 @@ namespace WinFormsApp1
             // banner.png dosyası varsa kullanılır; yoksa otomatik renk geçişi çizilir
             try
             {
-                string yol = Path.Combine(AppContext.BaseDirectory, "banner.png");
-                if (File.Exists(yol))
-                    bannerResmi = System.Drawing.Image.FromFile(yol);
+                foreach (string ad in new[] { "banner.png", "banner.jpg", "banner.jpeg" })
+                {
+                    string yol = Path.Combine(AppContext.BaseDirectory, ad);
+                    if (File.Exists(yol))
+                    {
+                        bannerResmi = System.Drawing.Image.FromFile(yol);
+                        break;
+                    }
+                }
             }
             catch
             {
