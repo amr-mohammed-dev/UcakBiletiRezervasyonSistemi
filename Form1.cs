@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using DevExpress.XtraEditors;
+using DevExpress.XtraCharts;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
@@ -23,6 +27,18 @@ namespace WinFormsApp1
         private readonly IAiAsistan aiAsistan = new OllamaAsistan();
 
         private readonly XtraTabControl tabControl = new XtraTabControl();
+
+        // Üst başlık (banner) ve tema seçici
+        private readonly BannerPanel bannerPanel = new BannerPanel();
+        private System.Drawing.Image? bannerResmi;
+        private readonly ComboBoxEdit cmbTema = new ComboBoxEdit();
+
+        // Ana sayfa (istatistik kartları ve grafik)
+        private readonly LabelControl lblUcusSayisi = new LabelControl { Text = "0" };
+        private readonly LabelControl lblMusteriSayisi = new LabelControl { Text = "0" };
+        private readonly LabelControl lblRezSayisi = new LabelControl { Text = "0" };
+        private readonly LabelControl lblDoluluk = new LabelControl { Text = "% 0" };
+        private readonly ChartControl chartRez = new ChartControl();
 
         // Uçuşlar sekmesi
         private readonly GridControl gridUcus = new GridControl();
@@ -72,7 +88,7 @@ namespace WinFormsApp1
             viewRez = YeniGorunum(gridRez);
 
             Text = "Uçak Bileti Rezervasyon Sistemi";
-            ClientSize = new Size(1050, 600);
+            ClientSize = new Size(1050, 720);
             StartPosition = FormStartPosition.CenterScreen;
 
             ArayuzuOlustur();
@@ -174,10 +190,213 @@ namespace WinFormsApp1
         private void ArayuzuOlustur()
         {
             tabControl.Dock = DockStyle.Fill;
+            tabControl.TabPages.Add(AnaSayfaSekmesi());
             tabControl.TabPages.Add(UcusSekmesi());
             tabControl.TabPages.Add(MusteriSekmesi());
             tabControl.TabPages.Add(RezervasyonSekmesi());
             Controls.Add(tabControl);
+
+            BannerOlustur();
+            Controls.Add(bannerPanel);
+        }
+
+        // ---------- Üst başlık (banner) ve tema seçici ----------
+        private void BannerOlustur()
+        {
+            bannerPanel.Dock = DockStyle.Top;
+            bannerPanel.Height = 110;
+
+            // banner.png dosyası varsa kullanılır; yoksa otomatik renk geçişi çizilir
+            try
+            {
+                string yol = Path.Combine(AppContext.BaseDirectory, "banner.png");
+                if (File.Exists(yol))
+                    bannerResmi = System.Drawing.Image.FromFile(yol);
+            }
+            catch
+            {
+                bannerResmi = null;
+            }
+
+            bannerPanel.Paint += BannerCiz;
+
+            System.Windows.Forms.Label baslik = new System.Windows.Forms.Label
+            {
+                Text = "Uçak Bileti Rezervasyon Sistemi",
+                BackColor = Color.Transparent,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 24F, FontStyle.Bold),
+                AutoSize = true,
+                Left = 20,
+                Top = 16
+            };
+            System.Windows.Forms.Label altBaslik = new System.Windows.Forms.Label
+            {
+                Text = "Uçuş, müşteri ve rezervasyon yönetimi  |  Yapay zeka destekli uçuş arama",
+                BackColor = Color.Transparent,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 11F),
+                AutoSize = true,
+                Left = 24,
+                Top = 68
+            };
+            System.Windows.Forms.Label temaYazi = new System.Windows.Forms.Label
+            {
+                Text = "Tema:",
+                BackColor = Color.Transparent,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                AutoSize = true,
+                Top = 20
+            };
+
+            foreach (DevExpress.Skins.SkinContainer skin in DevExpress.Skins.SkinManager.Default.Skins)
+            {
+                cmbTema.Properties.Items.Add(skin.SkinName);
+            }
+            cmbTema.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+            cmbTema.Width = 170;
+            cmbTema.Top = 16;
+            cmbTema.EditValue = "WXI";
+            cmbTema.SelectedIndexChanged += (s, e) =>
+            {
+                try
+                {
+                    DevExpress.LookAndFeel.UserLookAndFeel.Default.SetSkinStyle(cmbTema.Text);
+                }
+                catch
+                {
+                    // Seçilen tema uygulanamazsa mevcut tema korunur
+                }
+            };
+
+            bannerPanel.Controls.Add(baslik);
+            bannerPanel.Controls.Add(altBaslik);
+            bannerPanel.Controls.Add(temaYazi);
+            bannerPanel.Controls.Add(cmbTema);
+
+            void TemaKonumla()
+            {
+                cmbTema.Left = bannerPanel.Width - cmbTema.Width - 20;
+                temaYazi.Left = cmbTema.Left - temaYazi.Width - 8;
+            }
+            bannerPanel.Resize += (s, e) => TemaKonumla();
+            TemaKonumla();
+        }
+
+        private void BannerCiz(object? sender, PaintEventArgs e)
+        {
+            Rectangle alan = bannerPanel.ClientRectangle;
+            if (alan.Width <= 0 || alan.Height <= 0) return;
+
+            if (bannerResmi != null)
+            {
+                // Resmi oranını bozmadan alanı dolduracak şekilde çiz
+                float oran = Math.Max((float)alan.Width / bannerResmi.Width, (float)alan.Height / bannerResmi.Height);
+                int genislik = (int)(bannerResmi.Width * oran);
+                int yukseklik = (int)(bannerResmi.Height * oran);
+                e.Graphics.DrawImage(bannerResmi, (alan.Width - genislik) / 2, (alan.Height - yukseklik) / 2, genislik, yukseklik);
+
+                // Yazıların okunması için soldan sağa şeffaflaşan koyu katman
+                using (LinearGradientBrush katman = new LinearGradientBrush(alan, Color.FromArgb(150, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), LinearGradientMode.Horizontal))
+                {
+                    e.Graphics.FillRectangle(katman, alan);
+                }
+            }
+            else
+            {
+                using (LinearGradientBrush firca = new LinearGradientBrush(alan, Color.FromArgb(18, 62, 120), Color.FromArgb(240, 140, 50), LinearGradientMode.Horizontal))
+                {
+                    e.Graphics.FillRectangle(firca, alan);
+                }
+            }
+        }
+
+        // ---------- Ana sayfa (istatistikler ve grafik) ----------
+        private XtraTabPage AnaSayfaSekmesi()
+        {
+            XtraTabPage sayfa = new XtraTabPage { Text = "Ana Sayfa" };
+            PanelControl kartlar = new PanelControl { Dock = DockStyle.Top, Height = 135 };
+
+            kartlar.Controls.Add(Kart("Toplam Uçuş", lblUcusSayisi, 15, Color.FromArgb(0, 120, 215)));
+            kartlar.Controls.Add(Kart("Toplam Müşteri", lblMusteriSayisi, 260, Color.FromArgb(16, 137, 62)));
+            kartlar.Controls.Add(Kart("Toplam Rezervasyon", lblRezSayisi, 505, Color.FromArgb(232, 118, 20)));
+            kartlar.Controls.Add(Kart("Doluluk Oranı", lblDoluluk, 750, Color.FromArgb(142, 68, 173)));
+
+            chartRez.Dock = DockStyle.Fill;
+            chartRez.Titles.Add(new ChartTitle { Text = "Uçuşlara Göre Rezervasyon Sayısı" });
+            chartRez.Legend.Visibility = DevExpress.Utils.DefaultBoolean.False;
+
+            sayfa.Controls.Add(chartRez);
+            sayfa.Controls.Add(kartlar);
+            return sayfa;
+        }
+
+        private PanelControl Kart(string baslik, LabelControl sayiEtiketi, int x, Color renk)
+        {
+            PanelControl kart = new PanelControl { Left = x, Top = 15, Width = 235, Height = 100 };
+
+            sayiEtiketi.Left = 15;
+            sayiEtiketi.Top = 12;
+            sayiEtiketi.Appearance.Font = new Font("Segoe UI", 26F, FontStyle.Bold);
+            sayiEtiketi.Appearance.ForeColor = renk;
+
+            LabelControl aciklama = new LabelControl { Text = baslik, Left = 17, Top = 70 };
+
+            kart.Controls.Add(sayiEtiketi);
+            kart.Controls.Add(aciklama);
+            return kart;
+        }
+
+        private void AnaSayfayiGuncelle(List<Ucus> ucuslar, List<Musteri> musteriler, List<Rezervasyon> rezervasyonlar)
+        {
+            lblUcusSayisi.Text = ucuslar.Count.ToString();
+            lblMusteriSayisi.Text = musteriler.Count.ToString();
+            lblRezSayisi.Text = rezervasyonlar.Count.ToString();
+
+            int toplamKapasite = ucuslar.Sum(u => u.Kapasite);
+            double oran = toplamKapasite > 0 ? rezervasyonlar.Count * 100.0 / toplamKapasite : 0;
+            lblDoluluk.Text = "% " + oran.ToString("0.0");
+
+            Series seri = new Series("Rezervasyon Sayısı", DevExpress.XtraCharts.ViewType.Bar);
+            foreach (Ucus u in ucuslar)
+            {
+                int adet = rezervasyonlar.Count(r => r.UcusID == u.UcusID);
+                seri.Points.Add(new SeriesPoint(u.KalkisYeri + " - " + u.VarisYeri + " (#" + u.UcusID + ")", adet));
+            }
+            seri.LabelsVisibility = DevExpress.Utils.DefaultBoolean.True;
+
+            chartRez.Series.Clear();
+            chartRez.Series.Add(seri);
+        }
+
+        // ---------- Excel / PDF dışa aktarma ----------
+        private void DisaAktar(GridView view, string dosyaAdi, bool excel)
+        {
+            using (SaveFileDialog kaydet = new SaveFileDialog())
+            {
+                kaydet.FileName = dosyaAdi;
+                kaydet.Filter = excel ? "Excel dosyası (*.xlsx)|*.xlsx" : "PDF dosyası (*.pdf)|*.pdf";
+
+                if (kaydet.ShowDialog() != DialogResult.OK) return;
+
+                try
+                {
+                    if (excel)
+                        view.ExportToXlsx(kaydet.FileName);
+                    else
+                        view.ExportToPdf(kaydet.FileName);
+
+                    if (Onay("Dosya kaydedildi. Şimdi açılsın mı?"))
+                    {
+                        Process.Start(new ProcessStartInfo(kaydet.FileName) { UseShellExecute = true });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Hata("Dışa aktarma başarısız: " + ex.Message);
+                }
+            }
         }
 
         private XtraTabPage UcusSekmesi()
@@ -216,6 +435,10 @@ namespace WinFormsApp1
             btnEkle.Click += BtnUcusEkle_Click;
             btnGuncelle.Click += BtnUcusGuncelle_Click;
             btnSil.Click += BtnUcusSil_Click;
+            SimpleButton btnExcel = YeniDugme("Excel'e Aktar", 430, 80, 110);
+            SimpleButton btnPdf = YeniDugme("PDF'e Aktar", 550, 80, 110);
+            btnExcel.Click += (s, e) => DisaAktar(viewUcus, "Ucuslar", true);
+            btnPdf.Click += (s, e) => DisaAktar(viewUcus, "Ucuslar", false);
 
             viewUcus.RowClick += (s, e) => UcusFormunuDoldur(viewUcus.GetRow(e.RowHandle));
 
@@ -223,7 +446,7 @@ namespace WinFormsApp1
             {
                 Etiket("Kalkış Yeri", 10, 12), Etiket("Varış Yeri", 150, 12), Etiket("Kalkış Zamanı", 290, 12),
                 Etiket("Fiyat (TL)", 470, 12), Etiket("Kapasite", 590, 12),
-                txtKalkis, txtVaris, dtZaman, spnFiyat, spnKapasite, btnEkle, btnGuncelle, btnSil
+                txtKalkis, txtVaris, dtZaman, spnFiyat, spnKapasite, btnEkle, btnGuncelle, btnSil, btnExcel, btnPdf
             });
 
             sayfa.Controls.Add(gridUcus);
@@ -248,13 +471,17 @@ namespace WinFormsApp1
             btnEkle.Click += BtnMusteriEkle_Click;
             btnGuncelle.Click += BtnMusteriGuncelle_Click;
             btnSil.Click += BtnMusteriSil_Click;
+            SimpleButton btnExcel = YeniDugme("Excel'e Aktar", 440, 80, 110);
+            SimpleButton btnPdf = YeniDugme("PDF'e Aktar", 560, 80, 110);
+            btnExcel.Click += (s, e) => DisaAktar(viewMusteri, "Musteriler", true);
+            btnPdf.Click += (s, e) => DisaAktar(viewMusteri, "Musteriler", false);
 
             viewMusteri.RowClick += (s, e) => MusteriFormunuDoldur(viewMusteri.GetRow(e.RowHandle));
 
             ust.Controls.AddRange(new Control[]
             {
                 Etiket("Ad", 10, 12), Etiket("Soyad", 150, 12), Etiket("TC Kimlik No (11 hane)", 290, 12), Etiket("Telefon", 440, 12),
-                txtAd, txtSoyad, txtTc, txtTelefon, btnEkle, btnGuncelle, btnSil
+                txtAd, txtSoyad, txtTc, txtTelefon, btnEkle, btnGuncelle, btnSil, btnExcel, btnPdf
             });
 
             sayfa.Controls.Add(gridMusteri);
@@ -280,6 +507,10 @@ namespace WinFormsApp1
             btnYap.Click += BtnRezervasyonYap_Click;
             btnGuncelle.Click += BtnRezervasyonGuncelle_Click;
             btnIptal.Click += BtnRezervasyonIptal_Click;
+            SimpleButton btnExcel = YeniDugme("Excel'e Aktar", 480, 80, 110);
+            SimpleButton btnPdf = YeniDugme("PDF'e Aktar", 600, 80, 110);
+            btnExcel.Click += (s, e) => DisaAktar(viewRez, "Rezervasyonlar", true);
+            btnPdf.Click += (s, e) => DisaAktar(viewRez, "Rezervasyonlar", false);
 
             // Müşteri için yapay zeka ile akıllı uçuş arama
             txtAi.SetBounds(10, 145, 560, 24);
@@ -303,7 +534,7 @@ namespace WinFormsApp1
             ust.Controls.AddRange(new Control[]
             {
                 Etiket("Müşteri", 10, 12), Etiket("Uçuş", 270, 12), Etiket("Koltuk No (örn. 12A)", 720, 12),
-                lueMusteri, lueUcus, txtKoltuk, btnYap, btnGuncelle, btnIptal,
+                lueMusteri, lueUcus, txtKoltuk, btnYap, btnGuncelle, btnIptal, btnExcel, btnPdf,
                 Etiket("Akıllı Uçuş Arama (yapay zeka ile doğal dilde arama; sonuçlar yukarıdaki Uçuş listesine yüklenir)", 10, 122),
                 txtAi, btnAiAra, btnTumu, lblAiDurum
             });
@@ -321,6 +552,7 @@ namespace WinFormsApp1
 
             var ucuslar = ucusManager.GetAllUcuslar();
             var musteriler = musteriManager.GetAllMusteriler();
+            var rezervasyonlar = rezervasyonManager.GetAllRezervasyonlar();
 
             gridUcus.DataSource = ucuslar;
             gridMusteri.DataSource = musteriler;
@@ -335,6 +567,8 @@ namespace WinFormsApp1
             lueMusteri.EditValue = SecimiBul(musteriOgeleri, oncekiMusteri);
             lueUcus.EditValue = SecimiBul(ucusOgeleri, oncekiUcus);
             lblAiDurum.Text = "";
+
+            AnaSayfayiGuncelle(ucuslar, musteriler, rezervasyonlar);
         }
 
         private void SutunlariDuzenle()
@@ -661,5 +895,15 @@ namespace WinFormsApp1
         }
 
         public override string ToString() => Metin;
+    }
+
+    // Titremeden çizim yapan basit panel (üst başlık için)
+    public class BannerPanel : Panel
+    {
+        public BannerPanel()
+        {
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+        }
     }
 }
