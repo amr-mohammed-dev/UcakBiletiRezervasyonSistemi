@@ -13,7 +13,10 @@ Nesne Tabanlı Programlama dersi dönem projesi olarak geliştirilmiş, C# ve Wi
   - Rezervasyonu olan uçuş veya müşteri silinemez
   - Kapasite, mevcut rezervasyon sayısından küçük yapılamaz
 - **Yapay zeka ile uçuş arama:** "İstanbul'dan Ankara'ya en ucuz uçuş" gibi bir cümle yazılır; yapay zeka cümleden kalkış, varış, azami fiyat ve "en ucuz" bilgisini çıkarır ve uçuşlar filtrelenir (Türkçe, İngilizce ve Arapça cümleleri anlar)
-- **DevExpress arayüz:** GridControl, XtraTabControl, LookUpEdit, DateEdit, SpinEdit ve diğer DevExpress bileşenleri
+- **Ana sayfa:** Toplam uçuş, müşteri ve rezervasyon sayıları, doluluk oranı ve uçuşlara göre rezervasyon grafiği (ChartControl)
+- **Dışa aktarma:** Uçuş, müşteri ve rezervasyon tablolarını Excel (.xlsx) ve PDF olarak kaydetme
+- **Tema seçici:** DevExpress temaları arasında anında geçiş
+- **DevExpress arayüz:** GridControl, ChartControl, XtraTabControl, LookUpEdit, DateEdit, SpinEdit ve diğer DevExpress bileşenleri
 
 ## Kullanılan Teknolojiler
 
@@ -103,4 +106,4 @@ Ollama kapalıysa uygulama kullanıcıya anlamlı bir hata mesajı gösterir; di
 
 ## Geliştirici
 
-**[Amr Mohammed]** — Nesne Tabanlı Programlama Dönem Projesi
+**Amr Mohammed** — Nesne Tabanlı Programlama Dönem Projesi
